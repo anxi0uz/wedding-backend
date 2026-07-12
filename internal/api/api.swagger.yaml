@@ -1,14 +1,331 @@
 openapi: 3.0.3
 info:
   title: Wedding API
-  description: API для сайта-приглашения на свадьбу
-  version: 0.2.0
+  description: API интерактивного приглашения на свадьбу
+  version: 0.4.0
   contact:
     name: anxi0uz
 
 servers:
   - url: http://localhost:3001
     description: Local development
+
+tags:
+  - name: system
+  - name: auth
+  - name: guests
+  - name: menu
+
+paths:
+  /health:
+    get:
+      tags: [system]
+      operationId: healthCheck
+      summary: Проверить состояние API
+      responses:
+        "200":
+          description: API работает
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponse"
+
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      summary: Войти по имени и фамилии
+      description: |
+        Проверяет, зарегистрирован ли гость, и возвращает токен с его ролью.
+        Роль администратора определяется сервером, а не данными от клиента.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Вход выполнен
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /guests:
+    get:
+      tags: [guests]
+      operationId: listGuests
+      summary: Получить список гостей
+      description: Доступно только администратору.
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: rsvp_status
+          in: query
+          description: Фильтр по статусу RSVP
+          schema:
+            $ref: "#/components/schemas/RSVPStatus"
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 100
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        "200":
+          description: Список гостей
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      tags: [guests]
+      operationId: registerGuest
+      summary: Зарегистрировать гостя
+      description: |
+        Администратор регистрирует одного гостя по имени и фамилии.
+        Перед сравнением значения очищаются от пробелов по краям;
+        существующий гость определяется без учёта регистра.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterGuestRequest"
+      responses:
+        "201":
+          description: Гость зарегистрирован
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /guests/batch:
+    post:
+      tags: [guests]
+      operationId: registerGuestsBatch
+      summary: Зарегистрировать список гостей
+      description: |
+        Администратор передаёт список гостей. Создаются только отсутствующие.
+        Уже существующие гости и повторы внутри запроса пропускаются без
+        отмены остальных записей. Сравнение выполняется без учёта регистра
+        после удаления пробелов по краям.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterGuestsBatchRequest"
+      responses:
+        "200":
+          description: Список обработан
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /guests/stats:
+    get:
+      tags: [guests]
+      operationId: getGuestStats
+      summary: Получить статистику RSVP
+      description: Доступно только администратору.
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Количество гостей по каждому статусу
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /guests/me/rsvp:
+    patch:
+      tags: [guests]
+      operationId: updateGuestRSVP
+      summary: Обновить ответ гостя
+      description: |
+        Сохраняет решение гостя и сведения о пищевых аллергиях.
+        Гость определяется по идентификатору из JWT и может изменять
+        только собственный RSVP.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateRSVPRequest"
+      responses:
+        "200":
+          description: RSVP обновлён
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /menu:
+    get:
+      tags: [menu]
+      operationId: listMenuItems
+      summary: Получить свадебное меню
+      responses:
+        "200":
+          description: Пункты меню в порядке отображения
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponse"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      tags: [menu]
+      operationId: createMenuItem
+      summary: Добавить пункт меню
+      description: Доступно только администратору.
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateMenuItemRequest"
+      responses:
+        "201":
+          description: Пункт меню создан
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /menu/{menu_item_id}:
+    patch:
+      tags: [menu]
+      operationId: updateMenuItem
+      summary: Изменить пункт меню
+      description: Доступно только администратору.
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/MenuItemID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMenuItemRequest"
+      responses:
+        "200":
+          description: Пункт меню обновлён
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    delete:
+      tags: [menu]
+      operationId: deleteMenuItem
+      summary: Удалить пункт меню
+      description: Доступно только администратору.
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/MenuItemID"
+      responses:
+        "200":
+          description: Пункт меню удалён
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
 
 components:
   securitySchemes:
@@ -17,21 +334,263 @@ components:
       scheme: bearer
       bearerFormat: JWT
 
-  schemas:
-    # ─── Common ───────────────────────────────────────────────────────────────
+  parameters:
+    MenuItemID:
+      name: menu_item_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
 
+  responses:
+    BadRequest:
+      description: Тело или параметры запроса не прошли валидацию
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiResponse"
+    Unauthorized:
+      description: Токен отсутствует или недействителен
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiResponse"
+    Forbidden:
+      description: Недостаточно прав для выполнения операции
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiResponse"
+    NotFound:
+      description: Запрашиваемая сущность не найдена
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiResponse"
+    Conflict:
+      description: Такая сущность уже существует
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiResponse"
+    InternalServerError:
+      description: Внутренняя ошибка сервера
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiResponse"
+
+  schemas:
     ApiResponse:
       type: object
+      description: Универсальная обёртка HTTP-ответа
       properties:
+        request_id:
+          type: string
+          x-go-name: RequestID
         status:
           type: integer
-          nullable: false
+        success:
+          type: boolean
         data:
           type: object
           nullable: true
-        success:
-          type: boolean
-          nullable: false
-        requestID:
+          additionalProperties: true
+
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [first_name, last_name]
+      properties:
+        first_name:
+          $ref: "#/components/schemas/FirstName"
+        last_name:
+          $ref: "#/components/schemas/LastName"
+
+    RegisterGuestRequest:
+      type: object
+      additionalProperties: false
+      required: [first_name, last_name]
+      properties:
+        first_name:
+          $ref: "#/components/schemas/FirstName"
+        last_name:
+          $ref: "#/components/schemas/LastName"
+
+    RegisterGuestsBatchRequest:
+      type: object
+      additionalProperties: false
+      required: [guests]
+      properties:
+        guests:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            $ref: "#/components/schemas/RegisterGuestRequest"
+
+    UpdateRSVPRequest:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          $ref: "#/components/schemas/RSVPDecision"
+        allergies:
           type: string
-          nullable: false
+          nullable: true
+          maxLength: 1000
+          description: Пищевые аллергии; используются только для статуса attending
+
+    CreateMenuItemRequest:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          nullable: true
+          maxLength: 1000
+        position:
+          type: integer
+          minimum: 0
+          default: 0
+
+    UpdateMenuItemRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          nullable: true
+          maxLength: 1000
+        position:
+          type: integer
+          minimum: 0
+
+    Guest:
+      type: object
+      additionalProperties: false
+      required: [id, first_name, last_name, role, rsvp_status, last_login_at, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        first_name:
+          $ref: "#/components/schemas/FirstName"
+        last_name:
+          $ref: "#/components/schemas/LastName"
+        role:
+          $ref: "#/components/schemas/GuestRole"
+        rsvp_status:
+          $ref: "#/components/schemas/RSVPStatus"
+        allergies:
+          type: string
+          nullable: true
+        last_login_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Время последнего успешного входа; null, если гость ещё не посещал сайт
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    MenuItem:
+      type: object
+      additionalProperties: false
+      required: [id, name, position, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        position:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    GuestStats:
+      type: object
+      additionalProperties: false
+      required: [total, unanswered, attending, declined, unsure]
+      properties:
+        total:
+          type: integer
+          minimum: 0
+        unanswered:
+          type: integer
+          minimum: 0
+        attending:
+          type: integer
+          minimum: 0
+        declined:
+          type: integer
+          minimum: 0
+        unsure:
+          type: integer
+          minimum: 0
+
+    SkippedGuest:
+      type: object
+      additionalProperties: false
+      required: [first_name, last_name, reason]
+      properties:
+        first_name:
+          $ref: "#/components/schemas/FirstName"
+        last_name:
+          $ref: "#/components/schemas/LastName"
+        reason:
+          $ref: "#/components/schemas/SkipReason"
+
+    FirstName:
+      type: string
+      minLength: 1
+      maxLength: 100
+      example: Иван
+
+    LastName:
+      type: string
+      minLength: 1
+      maxLength: 100
+      example: Иванов
+
+    GuestRole:
+      type: string
+      enum: [guest, admin]
+
+    RSVPStatus:
+      type: string
+      nullable: true
+      description: null означает, что гость ещё не дал ответ
+      enum: [attending, declined, unsure]
+
+    RSVPDecision:
+      type: string
+      description: Статусы, которые гость может выбрать в RSVP-форме
+      enum: [attending, declined, unsure]
+
+    SkipReason:
+      type: string
+      enum: [already_exists, duplicate_in_request]

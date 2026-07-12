@@ -4,6 +4,8 @@ services:
   app:
     build: .
     env_file: .env
+    environment:
+      APP_REDIS_PASSWORD: ${REDIS_PASSWORD}
     ports:
       - "8080:8080"
     restart: unless-stopped

@@ -1,4 +1,4 @@
-FROM docker.io/library/golang:1.25-alpine AS builder
+FROM docker.io/library/golang:1.26-alpine AS builder
 
 WORKDIR /src
 
@@ -20,6 +20,6 @@ USER app
 
 WORKDIR /app
 
-EXPOSE 3001
+EXPOSE 8080
 
-CMD ["/app/logiflow"]
+CMD ["/app/wedding-backend"]

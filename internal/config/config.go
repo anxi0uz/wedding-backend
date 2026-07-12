@@ -73,8 +73,8 @@ func NewConfig(ctx context.Context, configPath string) (*Config, error) {
 
 	k := koanf.New(".")
 
-	if err := k.Load(env.Provider("LOGIFLOW_", ".", func(s string) string {
-		return strings.ReplaceAll(strings.ToLower(strings.TrimPrefix(s, "LOGIFLOW_")), "_", ".")
+	if err := k.Load(env.Provider("APP_", ".", func(s string) string {
+		return strings.ReplaceAll(strings.ToLower(strings.TrimPrefix(s, "APP_")), "_", ".")
 	}), nil); err != nil {
 		return nil, fmt.Errorf("ошибка загрузки ENV: %w", err)
 	}
@@ -158,6 +158,12 @@ func (c *Config) setDefaults() {
 	}
 	if c.Redis.Addr == "" {
 		c.Redis.Addr = "localhost:6379"
+	}
+	if c.Redis.RefreshTokenTTL == "" {
+		c.Redis.RefreshTokenTTL = "24h"
+	}
+	if c.Redis.AccessTokenTTL == "" {
+		c.Redis.AccessTokenTTL = "15m"
 	}
 	if c.Pricing.BaseFee == 0 {
 		c.Pricing.BaseFee = 500.0

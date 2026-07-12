@@ -117,12 +117,8 @@ func (s *Server) Run() error {
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
 
-	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
-		s.JSON(w, r, http.StatusOK, "health", "ok")
-	})
-
-	// After running `go generate ./internal/api/...`, mount the generated router:
-	// api.HandlerFromMux(s, r)
+	r.Use(s.AuthMiddleware)
+	api.HandlerFromMux(s, r)
 
 	srv := &http.Server{
 		Addr:         s.cfg.ServerURL(),
@@ -149,9 +145,28 @@ func (s *Server) Run() error {
 
 	return srv.Shutdown(shutdownCtx)
 }
+
+func (s *Server) HealthCheck(w http.ResponseWriter, r *http.Request) {
+	s.JSON(w, r, http.StatusOK, "health", "ok")
+}
+
+func extractRequestID(r *http.Request) string {
+	if r == nil {
+		return ""
+	}
+
+	if v := r.Context().Value(requestIDKey); v != nil {
+		if id, ok := v.(string); ok {
+			return id
+		}
+	}
+
+	return ""
+}
+
 func (s *Server) AuthMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/auth/register" || r.URL.Path == "/auth/login" || r.URL.Path == "/metrics" {
+		if r.URL.Path == "/auth/login" || r.URL.Path == "/health" || (r.URL.Path == "/menu" && r.Method == http.MethodGet) {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -175,19 +190,7 @@ func (s *Server) AuthMiddleware(next http.Handler) http.Handler {
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
-func extractRequestID(r *http.Request) string {
-	if r == nil {
-		return ""
-	}
 
-	if v := r.Context().Value(requestIDKey); v != nil {
-		if id, ok := v.(string); ok {
-			return id
-		}
-	}
-
-	return ""
-}
 func (s *Server) validateAccessToken(ctx context.Context, tokenStr string) (*Claims, error) {
 	claims := &Claims{}
 	token, err := jwt.ParseWithClaims(tokenStr, claims, func(t *jwt.Token) (interface{}, error) {
