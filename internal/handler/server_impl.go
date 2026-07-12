@@ -167,7 +167,8 @@ func extractRequestID(r *http.Request) string {
 
 func (s *Server) AuthMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/auth/login" || r.URL.Path == "/health" || (r.URL.Path == "/menu" && r.Method == http.MethodGet) {
+		if r.URL.Path == "/auth/login" || r.URL.Path == "/health" ||
+			(r.Method == http.MethodGet && (r.URL.Path == "/menu" || r.URL.Path == "/wedding" || r.URL.Path == "/schedule")) {
 			next.ServeHTTP(w, r)
 			return
 		}

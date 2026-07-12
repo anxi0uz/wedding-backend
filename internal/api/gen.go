@@ -59,6 +59,14 @@ type CreateMenuItemRequest struct {
 	Position    *int    `json:"position,omitempty"`
 }
 
+// CreateScheduleItemRequest defines model for CreateScheduleItemRequest.
+type CreateScheduleItemRequest struct {
+	Description *string `json:"description"`
+	Position    *int    `json:"position,omitempty"`
+	StartTime   string  `json:"start_time"`
+	Title       string  `json:"title"`
+}
+
 // FirstName defines model for FirstName.
 type FirstName = string
 
@@ -127,6 +135,17 @@ type RegisterGuestsBatchRequest struct {
 	Guests []RegisterGuestRequest `json:"guests"`
 }
 
+// ScheduleItem defines model for ScheduleItem.
+type ScheduleItem struct {
+	CreatedAt   time.Time          `json:"created_at"`
+	Description *string            `json:"description"`
+	Id          openapi_types.UUID `json:"id"`
+	Position    int                `json:"position"`
+	StartTime   string             `json:"start_time"`
+	Title       string             `json:"title"`
+	UpdatedAt   time.Time          `json:"updated_at"`
+}
+
 // SkipReason defines model for SkipReason.
 type SkipReason string
 
@@ -153,8 +172,42 @@ type UpdateRSVPRequest struct {
 	Status RSVPDecision `json:"status"`
 }
 
+// UpdateScheduleItemRequest defines model for UpdateScheduleItemRequest.
+type UpdateScheduleItemRequest struct {
+	Description *string `json:"description"`
+	Position    *int    `json:"position,omitempty"`
+	StartTime   *string `json:"start_time,omitempty"`
+	Title       *string `json:"title,omitempty"`
+}
+
+// UpdateWeddingSettingsRequest defines model for UpdateWeddingSettingsRequest.
+type UpdateWeddingSettingsRequest struct {
+	Latitude     *float64   `json:"latitude,omitempty"`
+	Longitude    *float64   `json:"longitude,omitempty"`
+	MapUrl       *string    `json:"map_url,omitempty"`
+	VenueAddress *string    `json:"venue_address,omitempty"`
+	VenueName    *string    `json:"venue_name,omitempty"`
+	WeddingAt    *time.Time `json:"wedding_at,omitempty"`
+}
+
+// WeddingSettings defines model for WeddingSettings.
+type WeddingSettings struct {
+	CreatedAt    time.Time          `json:"created_at"`
+	Id           openapi_types.UUID `json:"id"`
+	Latitude     *float64           `json:"latitude"`
+	Longitude    *float64           `json:"longitude"`
+	MapUrl       *string            `json:"map_url"`
+	UpdatedAt    time.Time          `json:"updated_at"`
+	VenueAddress *string            `json:"venue_address"`
+	VenueName    *string            `json:"venue_name"`
+	WeddingAt    *time.Time         `json:"wedding_at"`
+}
+
 // MenuItemID defines model for MenuItemID.
 type MenuItemID = openapi_types.UUID
+
+// ScheduleItemID defines model for ScheduleItemID.
+type ScheduleItemID = openapi_types.UUID
 
 // BadRequest Универсальная обёртка HTTP-ответа
 type BadRequest = ApiResponse
@@ -200,6 +253,15 @@ type CreateMenuItemJSONRequestBody = CreateMenuItemRequest
 // UpdateMenuItemJSONRequestBody defines body for UpdateMenuItem for application/json ContentType.
 type UpdateMenuItemJSONRequestBody = UpdateMenuItemRequest
 
+// CreateScheduleItemJSONRequestBody defines body for CreateScheduleItem for application/json ContentType.
+type CreateScheduleItemJSONRequestBody = CreateScheduleItemRequest
+
+// UpdateScheduleItemJSONRequestBody defines body for UpdateScheduleItem for application/json ContentType.
+type UpdateScheduleItemJSONRequestBody = UpdateScheduleItemRequest
+
+// UpdateWeddingSettingsJSONRequestBody defines body for UpdateWeddingSettings for application/json ContentType.
+type UpdateWeddingSettingsJSONRequestBody = UpdateWeddingSettingsRequest
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 	// Войти по имени и фамилии
@@ -235,6 +297,24 @@ type ServerInterface interface {
 	// Изменить пункт меню
 	// (PATCH /menu/{menu_item_id})
 	UpdateMenuItem(w http.ResponseWriter, r *http.Request, menuItemId MenuItemID)
+	// Получить расписание свадьбы
+	// (GET /schedule)
+	ListScheduleItems(w http.ResponseWriter, r *http.Request)
+	// Добавить пункт расписания
+	// (POST /schedule)
+	CreateScheduleItem(w http.ResponseWriter, r *http.Request)
+	// Удалить пункт расписания
+	// (DELETE /schedule/{schedule_item_id})
+	DeleteScheduleItem(w http.ResponseWriter, r *http.Request, scheduleItemId ScheduleItemID)
+	// Изменить пункт расписания
+	// (PATCH /schedule/{schedule_item_id})
+	UpdateScheduleItem(w http.ResponseWriter, r *http.Request, scheduleItemId ScheduleItemID)
+	// Получить дату и место проведения свадьбы
+	// (GET /wedding)
+	GetWeddingSettings(w http.ResponseWriter, r *http.Request)
+	// Изменить дату или место проведения свадьбы
+	// (PATCH /wedding)
+	UpdateWeddingSettings(w http.ResponseWriter, r *http.Request)
 }
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
@@ -304,6 +384,42 @@ func (_ Unimplemented) DeleteMenuItem(w http.ResponseWriter, r *http.Request, me
 // Изменить пункт меню
 // (PATCH /menu/{menu_item_id})
 func (_ Unimplemented) UpdateMenuItem(w http.ResponseWriter, r *http.Request, menuItemId MenuItemID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Получить расписание свадьбы
+// (GET /schedule)
+func (_ Unimplemented) ListScheduleItems(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Добавить пункт расписания
+// (POST /schedule)
+func (_ Unimplemented) CreateScheduleItem(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Удалить пункт расписания
+// (DELETE /schedule/{schedule_item_id})
+func (_ Unimplemented) DeleteScheduleItem(w http.ResponseWriter, r *http.Request, scheduleItemId ScheduleItemID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Изменить пункт расписания
+// (PATCH /schedule/{schedule_item_id})
+func (_ Unimplemented) UpdateScheduleItem(w http.ResponseWriter, r *http.Request, scheduleItemId ScheduleItemID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Получить дату и место проведения свадьбы
+// (GET /wedding)
+func (_ Unimplemented) GetWeddingSettings(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Изменить дату или место проведения свадьбы
+// (PATCH /wedding)
+func (_ Unimplemented) UpdateWeddingSettings(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -569,6 +685,136 @@ func (siw *ServerInterfaceWrapper) UpdateMenuItem(w http.ResponseWriter, r *http
 	handler.ServeHTTP(w, r)
 }
 
+// ListScheduleItems operation middleware
+func (siw *ServerInterfaceWrapper) ListScheduleItems(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListScheduleItems(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateScheduleItem operation middleware
+func (siw *ServerInterfaceWrapper) CreateScheduleItem(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateScheduleItem(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteScheduleItem operation middleware
+func (siw *ServerInterfaceWrapper) DeleteScheduleItem(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// ------------- Path parameter "schedule_item_id" -------------
+	var scheduleItemId ScheduleItemID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "schedule_item_id", chi.URLParam(r, "schedule_item_id"), &scheduleItemId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "schedule_item_id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteScheduleItem(w, r, scheduleItemId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateScheduleItem operation middleware
+func (siw *ServerInterfaceWrapper) UpdateScheduleItem(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+
+	// ------------- Path parameter "schedule_item_id" -------------
+	var scheduleItemId ScheduleItemID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "schedule_item_id", chi.URLParam(r, "schedule_item_id"), &scheduleItemId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "schedule_item_id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateScheduleItem(w, r, scheduleItemId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetWeddingSettings operation middleware
+func (siw *ServerInterfaceWrapper) GetWeddingSettings(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetWeddingSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateWeddingSettings operation middleware
+func (siw *ServerInterfaceWrapper) UpdateWeddingSettings(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateWeddingSettings(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 type UnescapedCookieParamError struct {
 	ParamName string
 	Err       error
@@ -714,6 +960,24 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/menu/{menu_item_id}", wrapper.UpdateMenuItem)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/schedule", wrapper.ListScheduleItems)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/schedule", wrapper.CreateScheduleItem)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/schedule/{schedule_item_id}", wrapper.DeleteScheduleItem)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/schedule/{schedule_item_id}", wrapper.UpdateScheduleItem)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/wedding", wrapper.GetWeddingSettings)
+	})
+	r.Group(func(r chi.Router) {
+		r.Patch(options.BaseURL+"/wedding", wrapper.UpdateWeddingSettings)
 	})
 
 	return r
