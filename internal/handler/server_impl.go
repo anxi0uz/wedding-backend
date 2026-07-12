@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/anxi0uz/wedding-backend/internal/api"
@@ -176,6 +177,11 @@ func (s *Server) AuthMiddleware(next http.Handler) http.Handler {
 			s.JSON(w, r, http.StatusUnauthorized, MsgMissingToken, RespError)
 			return
 		}
+		tokenStr, err := extractBearerToken(tokenStr)
+		if err != nil {
+			s.JSON(w, r, http.StatusUnauthorized, MsgUnauthorized, RespError)
+			return
+		}
 
 		slog.Info("Проверка авторизации")
 
@@ -189,6 +195,14 @@ func (s *Server) AuthMiddleware(next http.Handler) http.Handler {
 		ctx := context.WithValue(r.Context(), UserKey, claims)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
+}
+
+func extractBearerToken(header string) (string, error) {
+	token, ok := strings.CutPrefix(header, "Bearer ")
+	if !ok || token == "" {
+		return "", errors.New("invalid authorization header")
+	}
+	return token, nil
 }
 
 func (s *Server) validateAccessToken(ctx context.Context, tokenStr string) (*Claims, error) {

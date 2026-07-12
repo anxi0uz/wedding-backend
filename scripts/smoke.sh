@@ -18,7 +18,7 @@ request() {
     args+=(-H 'Content-Type: application/json' --data "$body")
   fi
   if [[ -n "$token" ]]; then
-    args+=(-H "Authorization: $token")
+    args+=(-H "Authorization: Bearer ${token}")
   fi
 
   local actual_status
