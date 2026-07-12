@@ -1,0 +1,37 @@
+openapi: 3.0.3
+info:
+  title: Wedding API
+  description: API для сайта-приглашения на свадьбу
+  version: 0.2.0
+  contact:
+    name: anxi0uz
+
+servers:
+  - url: http://localhost:3001
+    description: Local development
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    # ─── Common ───────────────────────────────────────────────────────────────
+
+    ApiResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+          nullable: false
+        data:
+          type: object
+          nullable: true
+        success:
+          type: boolean
+          nullable: false
+        requestID:
+          type: string
+          nullable: false

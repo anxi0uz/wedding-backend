@@ -1,0 +1,23 @@
+[app]
+logLevel = 0
+
+[server]
+host = "0.0.0.0"
+port = 8080
+readTimeout = "10s"
+writeTimeout = "30s"
+idleTimeout = "60s"
+
+[jwt]
+issuer = "wedding-backend-server"
+audience = "wedding-backend-client"
+
+[database]
+host = "postgres"
+port = 5432
+name = "wedding-backend"
+sslmode = "disable"
+
+[redis]
+addr = "redis:6379"
+db = 0
